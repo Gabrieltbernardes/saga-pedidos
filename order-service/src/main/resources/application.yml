@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:orders_db}
+    username: ${DB_USER:order_user}
+    password: ${DB_PASSWORD:order_pass}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none # o schema é do Flyway
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        # Falha rápido quando o Kafka cai, para o evento ficar na outbox em vez de travar a varredura
+        max.block.ms: 5000
+        request.timeout.ms: 4000
+        delivery.timeout.ms: 8000
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: record
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+
+server:
+  port: ${SERVER_PORT:8081}
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+saga:
+  outbox:
+    intervalo-ms: 1000
+
+logging:
+  pattern:
+    # correlationId em toda linha: siga um pedido pelos três serviços com um único grep
+    level: "%5p [${spring.application.name:},%X{correlationId:-}]"
