@@ -1,0 +1,9 @@
+**/target/
+.git/
+.github/
+.idea/
+.vscode/
+*.iml
+docs/
+e2e-tests/
+README.md
